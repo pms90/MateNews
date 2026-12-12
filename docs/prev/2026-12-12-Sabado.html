@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="./mate.jpg">
+    <title>MateNews</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --page-max-width: 800px;
+            --page-padding: 7%;
+            --surface: rgba(255, 255, 255, 0.96);
+            --line: rgba(0, 0, 0, 0.14);
+            --shadow: rgba(0, 0, 0, 0.08);
+            --highlight: #ffd1003d;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            max-width: var(--page-max-width);
+            margin: 0 auto;
+            padding: 24px var(--page-padding) 40px;
+            font-size: 18px;
+        }
+
+        .page-content {
+            position: relative;
+        }
+
+        .source-section {
+            margin-bottom: 28px;
+            scroll-margin-top: 26px;
+        }
+
+        .source-heading {
+            margin-bottom: 14px;
+        }
+
+        .source-notes {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nota {
+            margin-bottom: 10px;
+        }
+
+        :link, a:visited {
+            color: black;
+            text-decoration: none;
+        }
+
+        a:visited {
+            color: black;
+        }
+        a:hover {
+            background: var(--highlight);
+        }
+        a:active {
+            color: black;
+        }
+
+        .tocLink:hover {
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.18em;
+        }
+
+        .btnL {
+            background: #d1d1d1;
+            border-radius: 7px;
+            padding: 18px;
+            min-width: 100%;
+            color: #000000;
+            font-size: 18px;
+            min-height: 70px;
+            border: none;
+            cursor: pointer;
+        }
+
+        #tocToggle {
+            position: fixed;
+            top: 20px;
+            left: 16px;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            cursor: pointer;
+
+            z-index: 1100;
+        }
+
+        .tocToggleLines {
+            display: grid;
+            gap: 4px;
+        }
+
+        .tocToggleLines span {
+            display: block;
+            width: 14px;
+            height: 1px;
+            background: #111111;
+            opacity: 1;
+        }
+
+        #tocSidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: min(17rem, 82vw);
+            height: 100vh;
+            padding: 72px 16px 24px;
+            box-sizing: border-box;
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            transform: translateX(calc(-100% - 14px));
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow-y: auto;
+            z-index: 1050;
+        }
+
+        body.toc-open #tocSidebar {
+            transform: translateX(0);
+        }
+
+        #tocBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.36);
+            backdrop-filter: blur(1px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 1040;
+        }
+
+        body.toc-open #tocBackdrop {
+            opacity: 0;
+            pointer-events: auto;
+        }
+
+        .tocTitle {
+            margin: 0 0 18px;
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 1;
+        }
+
+        .tocList {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .tocLink {
+            display: block;
+            padding: 6px 0;
+        }
+
+        .tocEmpty {
+            margin: 0;
+            font-size: 0.95rem;
+            opacity: 1;
+        }
+
+        #fullscreenButton {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            cursor: pointer;
+            border-radius: 0;
+            z-index: 1100;
+        }
+
+        #fullscreenIcon {
+            width: 24px;
+            height: 24px;
+            opacity: 0.8;
+        }
+
+        #tocToggle:focus-visible,
+        #fullscreenButton:focus-visible,
+        .btnL:focus-visible,
+        .tocLink:focus-visible {
+            outline: 1px solid black;
+            outline-offset: 2px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding-right: 5%;
+                padding-left: 5%;
+            }
+
+            #tocToggle {
+                left: 12px;
+            }
+
+            #fullscreenButton {
+                right: 12px;
+            }
+
+            #tocSidebar {
+                width: min(18rem, 88vw);
+            }
+        }
+
+        @media (min-width: 1100px) {
+            #tocSidebar {
+                top: 18px;
+                left: 18px;
+                height: calc(100vh - 36px);
+                transform: translateX(calc(-100% - 18px));
+            }
+
+
+            #tocBackdrop {
+                background: rgba(255, 255, 255, 0.22);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            * {
+                transition: none !important;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <main id="mainContent" class="page-content">
+        <br>
+        <br>
+        <h1>MateNews</h1>
+        <p>Sabado 12 diciembre 2026 01:01 hs</p>
+        <br>
+
+        <div id="sourceIndex" aria-label="Listado principal de noticias por fuente">
+<section class="source-section" id="source-infobae" aria-labelledby="source-infobae-heading">
+<h3 class="source-heading" id="source-infobae-heading"><a href="https://www.infobae.com/?noredirect">Infobae</a></h3>
+<ol class="source-notes">
+<li class="nota" id="infobae_0"><a href="infobae/2026-12-12-Sabado/1.html">1) El riesgo país volvió a subir, las acciones argentinas repuntaron y el dólar extendió su avance.</a></li>
+<li class="nota" id="infobae_1"><a href="infobae/2026-12-12-Sabado/2.html">2) El ministro de Defensa relevó al Jefe de la Fuerza Aérea: lo reemplazará el Brigadier Ricardo Cappabianca.</a></li>
+<li class="nota" id="infobae_2"><a href="infobae/2026-12-12-Sabado/3.html">3) Jorge Almirón se descompensó y no estuvo en la conferencia previa a la final del Clausura: las palabras de Ponzio, Beltrán y Sández.</a></li>
+<li class="nota" id="infobae_3"><a href="infobae/2026-12-12-Sabado/4.html">4) LLA no presentará candidato en Neuquén e irá con lista corta en la primera elección a gobernador de 2027.</a></li>
+<li class="nota" id="infobae_4"><a href="infobae/2026-12-12-Sabado/5.html">5) Miedos, culpas y decisiones: las reflexiones de Dalma Maradona sobre la maternidad.</a></li>
+<li class="nota" id="infobae_5"><a href="infobae/2026-12-12-Sabado/6.html">6) Causa ANDIS: el juez Ariel Lijo rechazó la nulidad de los audios de Spagnuolo.</a></li>
+<li class="nota" id="infobae_6"><a href="infobae/2026-12-12-Sabado/7.html">7) Licitación clave: el Gobierno renovó más del 90% de los vencimientos de deuda e inyectó pesos al mercado.</a></li>
+<li class="nota" id="infobae_7"><a href="infobae/2026-12-12-Sabado/8.html">8) Vladimir Putin olvidó la letra del himno de Rusia y se quedó diez segundos en silencio.</a></li>
+<li class="nota" id="infobae_8"><a href="infobae/2026-12-12-Sabado/9.html">9) Max Verstappen participó de una trivia sobre estadios y desató el furor de los fanáticos de Boca.</a></li>
+<li class="nota" id="infobae_9"><a href="infobae/2026-12-12-Sabado/10.html">10) La Justicia confirmó el apartamiento de las querellas en la causa por la criptomoneda $LIBRA.</a></li>
+<li class="nota" id="infobae_10"><a href="infobae/2026-12-12-Sabado/11.html">11) Un magnate argentino, empresarios y allegados a Peter Thiel compraron una megaestancia de 328.400 hectáreas.</a></li>
+<li class="nota" id="infobae_11"><a href="infobae/2026-12-12-Sabado/12.html">12) El video que expuso el sufrimiento de una estrella de UFC para &quot;cortar el peso&quot; horas antes de su pelea.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-pagina_12" aria-labelledby="source-pagina_12-heading">
+<h3 class="source-heading" id="source-pagina_12-heading"><a href="https://www.pagina12.com.ar/?noredirect">Página 12</a></h3>
+<ol class="source-notes">
+<li class="nota" id="pagina_12_0"><a href="pagina_12/2026-12-12-Sabado/1.html">1) Respuesta a las denuncia de Argentina. El oro por la culata. La incompetencia oficial para gestionar su impostura “malvinera” abre otro peligroso frente. El Reino Unido amenaza con tomar represalias ante las “sanciones” que promete Milei a los que exploten el petróleo en las islas, lo que enciende todas las alarmas por el oro que el Gobierno envió en secreto a Londres. Gran Bretaña ya embargó reservas de otros países por razones políticas. Por. Paula Marussich.</a></li>
+<li class="nota" id="pagina_12_1"><a href="pagina_12/2026-12-12-Sabado/2.html">2) Crisis por la navegación desde Chile a Malvinas. Milei y Kast, se tensa la relación.</a></li>
+<li class="nota" id="pagina_12_2"><a href="pagina_12/2026-12-12-Sabado/3.html">3) Más que libertario, este gobierno resultó esclavista. Ojo con Lamelas. Por. Luis Bruschtein.</a></li>
+<li class="nota" id="pagina_12_3"><a href="pagina_12/2026-12-12-Sabado/4.html">4) ¿Otra mejilla? No. Por. Sandra Russo.</a></li>
+<li class="nota" id="pagina_12_4"><a href="pagina_12/2026-12-12-Sabado/5.html">5) La final del certamen se dsiputa este sábado desde las 19 en La Plata. Torneo Clausura: River y Central van por el gran festejo.</a></li>
+<li class="nota" id="pagina_12_5"><a href="pagina_12/2026-12-12-Sabado/6.html">6) La decisión de parar el impulso de la investigación fue del tribunal modificado a pedido de Novelli. Causa $LIBRA, más cerca del fin. Por. Irina Hauser.</a></li>
+<li class="nota" id="pagina_12_6"><a href="pagina_12/2026-12-12-Sabado/7.html">7) La persecución a la expresidenta. El reclamo por la tobillera y las visitas de Cristina Kirchner vuelven a Casación. Por. Raúl Kollmann.</a></li>
+<li class="nota" id="pagina_12_7"><a href="pagina_12/2026-12-12-Sabado/8.html">8) El mandato se extenderá por cuatro años. Emiliano Yacobitti fue electo como nuevo rector de la UBA.</a></li>
+<li class="nota" id="pagina_12_8"><a href="pagina_12/2026-12-12-Sabado/9.html">9) Lijo rechazó el pedido de nulidad y sobreseimiento. Causa ANDIS: la Justicia seguirá investigando a Spagnuolo.</a></li>
+<li class="nota" id="pagina_12_9"><a href="pagina_12/2026-12-12-Sabado/10.html">10) Contundente manifestación contra el Presidente en su paso por Mar del Plata. “Con Milei nadie vive mejor”. Por. Andres Miquel.</a></li>
+<li class="nota" id="pagina_12_10"><a href="pagina_12/2026-12-12-Sabado/11.html">11) Deportación en Ezeiza. Enrique Santiago: “Éste igual que Pinochet, mucho carajo y poca libertad”. Por. Héctor Barbotta.</a></li>
+<li class="nota" id="pagina_12_11"><a href="pagina_12/2026-12-12-Sabado/12.html">12) Un límite a la agresión. La APDH denunció penalmente a militantes libertarios por incitar a la violencia sexual.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-la_nacion" aria-labelledby="source-la_nacion-heading">
+<h3 class="source-heading" id="source-la_nacion-heading"><a href="https://www.lanacion.com.ar/">La Nación</a></h3>
+<ol class="source-notes">
+<li class="nota" id="la_nacion_0"><a href="la_nacion/2026-12-12-Sabado/1.html">1) El oficialismo convocó a una megasesión el miércoles para tratar la suspensión de la PASO e incluyó la ley Malvinas.</a></li>
+<li class="nota" id="la_nacion_1"><a href="la_nacion/2026-12-12-Sabado/2.html">2) Lijo rechazó el pedido de Spagnuolo para anular la causa Andis.</a></li>
+<li class="nota" id="la_nacion_2"><a href="la_nacion/2026-12-12-Sabado/3.html">3) El Gobierno relevó al jefe de la Fuerza Aérea, Javier Valverde, y designó al brigadier Ricardo Cappabianca en su lugar.</a></li>
+<li class="nota" id="la_nacion_3"><a href="la_nacion/2026-12-12-Sabado/4.html">4) La SIDE prepara la sucesión de Kravetz y prevé desvincular a más de 150 agentes.</a></li>
+<li class="nota" id="la_nacion_4"><a href="la_nacion/2026-12-12-Sabado/5.html">5) La Cámara de Casación rechazó el pedido de los damnificados por $LIBRA para ser querellantes contra Milei.</a></li>
+<li class="nota" id="la_nacion_5"><a href="la_nacion/2026-12-12-Sabado/6.html">6) Duro comunicado de La Libertad Avanza de Santa Cruz por la muerte de Maximiliano Kruger, el funcionario del PAMI.</a></li>
+<li class="nota" id="la_nacion_6"><a href="la_nacion/2026-12-12-Sabado/7.html">7) Quién es Pablo Scocolla, el militante de LLA que irrumpió con una motosierra en la protesta contra Milei en Mar del Plata.</a></li>
+<li class="nota" id="la_nacion_7"><a href="la_nacion/2026-12-12-Sabado/8.html">8) Cayetana Álvarez de Toledo da las primeras señales de un giro de fondo en la política exterior de España.</a></li>
+<li class="nota" id="la_nacion_8"><a href="la_nacion/2026-12-12-Sabado/9.html">9) Un senador, entre las víctimas de la banda chilena que robaba en departamentos de Recoleta, Belgrano y Villa Urquiza.</a></li>
+<li class="nota" id="la_nacion_9"><a href="la_nacion/2026-12-12-Sabado/10.html">10) Faustino Oro, el chico que sigue mostrando facetas en su evolución: aflora el “colmillo del campeón”.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-la_politica_online" aria-labelledby="source-la_politica_online-heading">
+<h3 class="source-heading" id="source-la_politica_online-heading"><a href="https://www.lapoliticaonline.com">La Politica Online</a></h3>
+<ol class="source-notes">
+<li class="nota" id="la_politica_online_0"><a href="la_politica_online/2026-12-12-Sabado/1.html">1) Máximo analiza ser candidato a gobernador, pero también empuja a Wado de Pedro y Mayra Mendoza</a></li>
+<li class="nota" id="la_politica_online_1"><a href="la_politica_online/2026-12-12-Sabado/2.html">2) Kicillof ya eligió a Katopodis como candidato a gobernador de su sector</a></li>
+<li class="nota" id="la_politica_online_2"><a href="la_politica_online/2026-12-12-Sabado/3.html">3) Anularon los audios de Andis pero Spagnuolo igual estaría cerca de ir a la cárcel</a></li>
+<li class="nota" id="la_politica_online_3"><a href="la_politica_online/2026-12-12-Sabado/4.html">4) Karina bajó a Nadia Márquez y despeja el camino de Figueroa para reelegir en Neuquén</a></li>
+<li class="nota" id="la_politica_online_4"><a href="la_politica_online/2026-12-12-Sabado/5.html">5) La Corte pasa a febrero el fallo sobre la reelección de Jaldo y resolvería en los próximos días la de Insfrán</a></li>
+<li class="nota" id="la_politica_online_5"><a href="la_politica_online/2026-12-12-Sabado/6.html">6) Karina quiere echar a Quirno</a></li>
+<li class="nota" id="la_politica_online_6"><a href="la_politica_online/2026-12-12-Sabado/7.html">7) Jorge Macri quiere demoler lo que queda de la cárcel de Caseros y hacer un parque</a></li>
+<li class="nota" id="la_politica_online_7"><a href="la_politica_online/2026-12-12-Sabado/8.html">8) Casación rechazó readmitir a las querellas y la causa Libra sigue cerrada</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-letra_p" aria-labelledby="source-letra_p-heading">
+<h3 class="source-heading" id="source-letra_p-heading"><a href="https://www.letrap.com.ar/">Letra P</a></h3>
+<ol class="source-notes">
+<li class="nota" id="letra_p_0"><a href="letra_p/2026-12-12-Sabado/1.html">1) Pragmatismo al poder: Karina Milei bajó a Nadia Márquez para blindar la reelección presidencial.</a></li>
+<li class="nota" id="letra_p_1"><a href="letra_p/2026-12-12-Sabado/2.html">2) Ni Nadia ni nadie: Milei no peleará con Figueroa en Neuquén.</a></li>
+<li class="nota" id="letra_p_2"><a href="letra_p/2026-12-12-Sabado/3.html">3) Cierre de listas en Neuquén: sin LLA, son cinco los candidatos a gobernador anotados para el 14 de febrero.</a></li>
+<li class="nota" id="letra_p_3"><a href="letra_p/2026-12-12-Sabado/4.html">4) Legislatura bonaerense: Kicillof logró avanzar con el Presupuesto y la Ley Impositiva.</a></li>
+<li class="nota" id="letra_p_4"><a href="letra_p/2026-12-12-Sabado/5.html">5) Martín Menem pidió sesión para debatir reforma política y Malvinas, pero postergó un proyecto de Sturzenegger.</a></li>
+<li class="nota" id="letra_p_5"><a href="letra_p/2026-12-12-Sabado/6.html">6) Figueroa juega fuerte en la capital de Neuquén y pone a dos ministros a la cabeza de su lista de concejales.</a></li>
+<li class="nota" id="letra_p_6"><a href="letra_p/2026-12-12-Sabado/7.html">7) Cierre de listas en Neuquén: Banderet, el intendente de Vaca Muerta que no tiene quién le compita.</a></li>
+<li class="nota" id="letra_p_7"><a href="letra_p/2026-12-12-Sabado/8.html">8) Cierre de listas en Neuquén: después de dos décadas, el parrillismo no tendrá bancas en la Legislatura.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-axios" aria-labelledby="source-axios-heading">
+<h3 class="source-heading" id="source-axios-heading"><a href="https://www.axios.com">Axios</a></h3>
+<ol class="source-notes">
+<li class="nota" id="axios_0"><a href="axios/2026-12-10-Jueves/1.html">1) Los nuevos límites de mandato de los demócratas están a punto de trastornar al partido.</a></li>
+<li class="nota" id="axios_1"><a href="axios/2026-12-10-Jueves/2.html">2) Trump invita a Eisenkot a la Casa Blanca, le dice a Axios.</a></li>
+<li class="nota" id="axios_2"><a href="axios/2026-12-10-Jueves/3.html">3) Eisenkot derroca a Netanyahu para convertirse en primer ministro israelí.</a></li>
+<li class="nota" id="axios_3"><a href="axios/2026-12-10-Jueves/4.html">4) La revuelta republicana obstaculiza el último impulso legislativo de Mike Johnson.</a></li>
+<li class="nota" id="axios_4"><a href="axios/2026-12-10-Jueves/5.html">5) Los estados informan interrupciones en la nómina en medio de una avalancha de amenazas cibernéticas.</a></li>
+<li class="nota" id="axios_5"><a href="axios/2026-12-10-Jueves/6.html">6) Jensen Huang presenta un amplio plan para combatir el desvío de chips de Nvidia.</a></li>
+<li class="nota" id="axios_6"><a href="axios/2026-12-10-Jueves/7.html">7) Jensen Huang.</a></li>
+<li class="nota" id="axios_7"><a href="axios/2026-12-10-Jueves/8.html">8) desvío de sus chips.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-china_daily" aria-labelledby="source-china_daily-heading">
+<h3 class="source-heading" id="source-china_daily-heading"><a href="https://www.chinadaily.com.cn/china">China Daily</a></h3>
+<ol class="source-notes">
+<li class="nota" id="china_daily_0"><a href="china_daily/2026-12-12-Sabado/1.html">1) La supervisión es clave para la gobernanza del Partido.</a></li>
+<li class="nota" id="china_daily_1"><a href="china_daily/2026-12-12-Sabado/2.html">2) El nuevo horario reduce los tiempos de viaje entre las principales ciudades.</a></li>
+<li class="nota" id="china_daily_2"><a href="china_daily/2026-12-12-Sabado/3.html">3) China y Alemania buscan impulsar lazos agrícolas.</a></li>
+<li class="nota" id="china_daily_3"><a href="china_daily/2026-12-12-Sabado/4.html">4) Modelo avanzado de gravedad global construido.</a></li>
+<li class="nota" id="china_daily_4"><a href="china_daily/2026-12-12-Sabado/5.html">5) El halcón peregrino regresa a la naturaleza.</a></li>
+<li class="nota" id="china_daily_5"><a href="china_daily/2026-12-12-Sabado/6.html">6) Oficina de Asuntos de Taiwán: Los compatriotas de ambos lados del Estrecho de Taiwán comparten su orgullo en el Salón Aeronáutico de China.</a></li>
+<li class="nota" id="china_daily_6"><a href="china_daily/2026-12-12-Sabado/7.html">7) Las mujeres voluntarias brillan en la Estación de Voluntariado de Buenas Madres de Dongxiang.</a></li>
+<li class="nota" id="china_daily_7"><a href="china_daily/2026-12-12-Sabado/8.html">8) La artesanía de fabricación de papel encarna el &quot;alma y la sabiduría de Xizang&quot;.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-el_dia" aria-labelledby="source-el_dia-heading">
+<h3 class="source-heading" id="source-el_dia-heading"><a href="https://www.eldia.com/la-ciudad">El Día</a></h3>
+<ol class="source-notes">
+<li class="nota" id="el_dia_0"><a href="el_dia/2026-12-12-Sabado/1.html">1) Anunciaron el relanzamiento de la escuela municipal de Ajedrez en La Plata.</a></li>
+<li class="nota" id="el_dia_1"><a href="el_dia/2026-12-12-Sabado/2.html">2) Confirmaron cuándo cobran el aguinaldo los empleados municipales de La Plata.</a></li>
+<li class="nota" id="el_dia_2"><a href="el_dia/2026-12-12-Sabado/3.html">3) El Mondongo sin luz: vecinos denuncian falta de respuestas de Edelap tras la explosión de un transformador.</a></li>
+<li class="nota" id="el_dia_3"><a href="el_dia/2026-12-12-Sabado/4.html">4) Una pérdida de agua genera peligro en una parada de micros de La Plata.</a></li>
+<li class="nota" id="el_dia_4"><a href="el_dia/2026-12-12-Sabado/5.html">5) Distinguieron a los mejores promedios de escuelas secundarias y de adultos de La Plata.</a></li>
+<li class="nota" id="el_dia_5"><a href="el_dia/2026-12-12-Sabado/6.html">6) Dramático reclamo en Berisso: llevan 48 horas sin luz y denuncian subas de tensión tras la tormenta.</a></li>
+<li class="nota" id="el_dia_6"><a href="el_dia/2026-12-12-Sabado/7.html">7) Alerta en Barrio Las 10 Manzanas de Gonnet: denuncian pastos altos, suciedad y plaga de ratas.</a></li>
+<li class="nota" id="el_dia_7"><a href="el_dia/2026-12-12-Sabado/8.html">8) Los Hornos alertan por el deterioro generalizado del asfalto en el barrio.</a></li>
+<li class="nota" id="el_dia_8"><a href="el_dia/2026-12-12-Sabado/9.html">9) Habitantes de Parque Sicardi denuncian calles sin asfalto, zanjas tapadas y ramas acumuladas.</a></li>
+<li class="nota" id="el_dia_9"><a href="el_dia/2026-12-12-Sabado/10.html">10) Berisso: una alfombra de camalotes en flor transforma un canal marcado por la contaminación.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-rt" aria-labelledby="source-rt-heading">
+<h3 class="source-heading" id="source-rt-heading"><a href="https://actualidad.rt.com">RT</a></h3>
+<ol class="source-notes">
+<li class="nota" id="rt_0"><a href="rt/2026-12-12-Sabado/1.html">1) Axios: Trump le levantó la voz a Zelenski durante una &quot;nada fácil&quot; conversación telefónica</a></li>
+<li class="nota" id="rt_1"><a href="rt/2026-12-12-Sabado/2.html">2) Putin y Trump acuerdan un alto al fuego en Ucrania para el Año Nuevo y la Navidad</a></li>
+<li class="nota" id="rt_2"><a href="rt/2026-12-12-Sabado/3.html">3) Ola de hackeos tiñe de negro la ciberseguridad en todo el mundo y nadie sabe cómo pararla</a></li>
+<li class="nota" id="rt_3"><a href="rt/2026-12-12-Sabado/4.html">4) Tirador con esvástica, abatido por un testigo: PUNTOS CLAVE del tiroteo en centro islámico en EE.UU.</a></li>
+<li class="nota" id="rt_4"><a href="rt/2026-12-12-Sabado/5.html">5) ¿Qué se sabe del autor del tiroteo mortal contra un centro islámico en EE.UU.?</a></li>
+<li class="nota" id="rt_5"><a href="rt/2026-12-12-Sabado/6.html">6) VIDEO: Reportan fuertes explosiones en la capital de Serbia</a></li>
+<li class="nota" id="rt_6"><a href="rt/2026-12-12-Sabado/7.html">7) Zelenski desata su histeria con nueva batería de acusaciones a la UE: &quot;No es justo&quot;</a></li>
+<li class="nota" id="rt_7"><a href="rt/2026-12-12-Sabado/8.html">8) La condición de Trump para aprobar el acuerdo nuclear con Arabia Saudita</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-el_observador" aria-labelledby="source-el_observador-heading">
+<h3 class="source-heading" id="source-el_observador-heading"><a href="https://www.elobservador.com.uy/?nogeoredirect">El Observador</a></h3>
+<ol class="source-notes">
+<li class="nota" id="el_observador_0"><a href="el_observador/2026-12-12-Sabado/1.html">1) Le hicieron creer a una mujer que el príncipe heredero de Dubái la invitaba a los Emiratos y fueron condenados por estafa y lavado de activos</a></li>
+<li class="nota" id="el_observador_1"><a href="el_observador/2026-12-12-Sabado/2.html">2) La salida de Aldo Silva reconfigura Telemundo: se confirmó el periodista elegido para sumarse a la mesa del noticiero de Canal 12</a></li>
+<li class="nota" id="el_observador_2"><a href="el_observador/2026-12-12-Sabado/3.html">3) Nobleza obliga: abogada de familiares de Soledad Barrera reconoció que Lustemberg intentó reunirse con los padres</a></li>
+<li class="nota" id="el_observador_3"><a href="el_observador/2026-12-12-Sabado/4.html">4) Juan Pedro Damiani presentará una denuncia penal contra Eduardo Zaidensztat por una publicación que realizó el vicepresidente de Peñarol</a></li>
+<li class="nota" id="el_observador_4"><a href="el_observador/2026-12-12-Sabado/5.html">5) Alertas desoídas y prórrogas injustificadas: la denuncia penal del gobierno por el caso Cardama arremete contra la arbitrariedad de exjerarcas de Defensa</a></li>
+<li class="nota" id="el_observador_5"><a href="el_observador/2026-12-12-Sabado/6.html">6) Sorteo de buenos pagadores de la IM: cómo saber si ganaste la exoneración de impuestos para 2027</a></li>
+<li class="nota" id="el_observador_6"><a href="el_observador/2026-12-12-Sabado/7.html">7) Tala de monte nativo, exclusión del ganado, rescate de fauna y riesgo de algas: los impactos de Casupá y las medidas de mitigación propuestas por OSE</a></li>
+<li class="nota" id="el_observador_7"><a href="el_observador/2026-12-12-Sabado/8.html">8) Trump anunció que Putin aceptó dos treguas y un intercambio de prisioneros con Ucrania para las fiestas de fin de año</a></li>
+<li class="nota" id="el_observador_8"><a href="el_observador/2026-12-12-Sabado/9.html">9) De las cárceles con pulsera electrónica a los barrios con boca 0: el método Bukele que La Libertad Avanza propone para Uruguay</a></li>
+<li class="nota" id="el_observador_9"><a href="el_observador/2026-12-12-Sabado/10.html">10) Uruguay saludó al nuevo gobierno de Israel tras la salida de Netanyahu y la asunción de Gadi Eisenkot como primer ministro</a></li>
+<li class="nota" id="el_observador_10"><a href="el_observador/2026-12-12-Sabado/11.html">11) Cambio histórico en Canal 12: Aldo Silva se retira de la conducción de Telemundo Central luego de 23 años</a></li>
+<li class="nota" id="el_observador_11"><a href="el_observador/2026-12-12-Sabado/12.html">12) MSP llevó 30.000 preservativos a La Bajada en el marco de una campaña de prevención y salud sexual</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-la_diaria" aria-labelledby="source-la_diaria-heading">
+<h3 class="source-heading" id="source-la_diaria-heading"><a href="https://ladiaria.com.uy/">La Diaria</a></h3>
+<ol class="source-notes">
+<li class="nota" id="la_diaria_0"><a href="la_diaria/2026-12-12-Sabado/1.html">1) Caso Yurramendi: investigan apropiación indebida de fondos para boletos de estudiantes y préstamos para vivienda.</a></li>
+<li class="nota" id="la_diaria_1"><a href="la_diaria/2026-12-12-Sabado/2.html">2) Con enormes desafíos por delante, comenzó en Israel el gobierno de Gadi Eisenkot.</a></li>
+<li class="nota" id="la_diaria_2"><a href="la_diaria/2026-12-12-Sabado/3.html">3) Comisión consultiva del PIT-CNT sobre el impuesto al 1% prevé “ampliar el trabajo hacia otras propuestas programáticas”.</a></li>
+<li class="nota" id="la_diaria_3"><a href="la_diaria/2026-12-12-Sabado/4.html">4) Fronteras de las migrantes para abortar en Uruguay: “Yo no entraba en la ley”.</a></li>
+<li class="nota" id="la_diaria_4"><a href="la_diaria/2026-12-12-Sabado/5.html">5) La nueva adaptación de Orgullo y prejuicio desata opiniones encontradas.</a></li>
+<li class="nota" id="la_diaria_5"><a href="la_diaria/2026-12-12-Sabado/6.html">6) Comedia negra con nórdicos encerrados.</a></li>
+<li class="nota" id="la_diaria_6"><a href="la_diaria/2026-12-12-Sabado/7.html">7) “Algo está pasando en Uruguay”: La Libertad Avanza organizó una cumbre con la presencia de Agustín Laje.</a></li>
+<li class="nota" id="la_diaria_7"><a href="la_diaria/2026-12-12-Sabado/8.html">8) El gobierno uruguayo felicitó a Gadi Eisenkot, el nuevo primer ministro de Israel.</a></li>
+<li class="nota" id="la_diaria_8"><a href="la_diaria/2026-12-12-Sabado/9.html">9) Túnel de Ciudad Vieja: condenaron a dos personas por el intento de robo a un banco.</a></li>
+<li class="nota" id="la_diaria_9"><a href="la_diaria/2026-12-12-Sabado/10.html">10) Gordon y Perón: piezas en el trasmundo de la aniquilación.</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-nodal" aria-labelledby="source-nodal-heading">
+<h3 class="source-heading" id="source-nodal-heading"><a href="https://www.nodal.am/">Nodal</a></h3>
+<ol class="source-notes">
+<li class="nota" id="nodal_0"><a href="nodal/2026-12-12-Sabado/1.html">1) Cuba| Miguel Díaz-Canel denuncia que el bloqueo de EEUU constituye “la mayor violación de los derechos humanos contra el pueblo cubano”</a></li>
+<li class="nota" id="nodal_1"><a href="nodal/2026-12-12-Sabado/2.html">2) Colombia| El presidente De la Espirella denuncia un atentado terrorista que iba dirigido en su contra</a></li>
+<li class="nota" id="nodal_2"><a href="nodal/2026-12-12-Sabado/3.html">3) Argentina| Autoridades migratorias deportan al diputado español y secretario general del Partido Comunista de España, Enrique Santiago, tras impedirle el ingreso al país</a></li>
+<li class="nota" id="nodal_3"><a href="nodal/2026-12-12-Sabado/4.html">4) Chile| El presidente José Antonio Kast solicita la renuncia del ministro de Vivienda y Urbanismo Iván Poduje</a></li>
+<li class="nota" id="nodal_4"><a href="nodal/2026-12-12-Sabado/5.html">5) Bolivia| El Gobierno de Rodrigo Paz cede ante las protestas y acuerda con los transportistas la reducción del costo del diésel</a></li>
+<li class="nota" id="nodal_5"><a href="nodal/2026-12-12-Sabado/6.html">6) Venezuela| La Asamblea Nacional aprueba el Proyecto de Ley de Presupuesto y el Proyecto de Ley Especial de Endeudamiento Anual para el ejercicio económico-financiero 2027</a></li>
+<li class="nota" id="nodal_6"><a href="nodal/2026-12-12-Sabado/7.html">7) Internacional| Gadi Eisenkot se convierte en el nuevo primer ministro de Israel y desbanca a Netanyahu</a></li>
+<li class="nota" id="nodal_7"><a href="nodal/2026-12-12-Sabado/8.html">8) NODALen el teatro: una noche de arte, política y lucha colectiva</a></li>
+</ol>
+</section>
+<section class="source-section" id="source-el_cohete_a_la_luna" aria-labelledby="source-el_cohete_a_la_luna-heading">
+<h3 class="source-heading" id="source-el_cohete_a_la_luna-heading"><a href="https://www.elcohetealaluna.com">El Cohete a la Luna</a></h3>
+<ol class="source-notes">
+<li class="nota" id="el_cohete_a_la_luna_0"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/1.html">1) Pobre país. La reelección presidencial en primera vuelta a la que aspiran los Hermanos Milei requiere el 45% + 1 de los votos afirmativos, o por lo menos el 40% y 10 puntos de diferencia con la segunda fórmula. Pero lo que oscila entre esas cifras es la pobreza, según el último informe del Observatorio de la Deuda Social Argentina de la Pontificia…. Por Horacio Verbitsky.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_1"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/2.html">2) El derecho a tener patria. Nuestro himno nacional refleja el gran momento de la independencia política del país, hoy prolijamente pisoteada. Por Ricardo Aronskind.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_2"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/3.html">3) Separación sin divorcio. Si el Congreso ratifica el acuerdo con Estados Unidos, la Argentina romperá de hecho la unión aduanera del Mercosur. Por Ariela Ruiz Caro.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_3"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/4.html">4) La fábrica del estancamiento. La reconversión de la burguesía industrial y el destino de los dólares del boom exportador. Por Lucka Glezer.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_4"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/5.html">5) Foto de familia. Vi la saga de El Padrino con mi hijo menor y entendí que de la diferencia entre Vito y Michael Corleone se puede destilar una filosofía de vida. Por Marcelo Figueras.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_5"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/6.html">6) Naufragios. Severo revés para la política exterior argentina ante el Tribunal del Mar y posible encallamiento en el Congreso de la mal denominada “Ley Malvinas”. Por Luciano Anzelini.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_6"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/7.html">7) El burro y el ayuno. El coro estable de economistas serios y analistas independientes deslinda las causas que aplaude de las consecuencias que lamenta. Por Sebastián Fernández.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_7"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/8.html">8) De España a San José 1111. La salida del laberinto no será posible sin un fuerte liderazgo popular. Cristina libre no es una mera consigna, es el programa político que convoca a las mayorías. Por Mario de Casas.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_8"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/9.html">9) Dólares por política. El gobierno nacional daría a una fundación conservacionista acceso a la gestión del Parque Nacional Iguazú y de la Reserva Alto Iguazú. Por Susana Lara.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_9"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/10.html">10) Sometimiento y colonia. Un recorrido por la historia de la deuda y la fuga de capitales en la Argentina durante los últimos tres gobiernos. Por Horacio Rovelli.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_10"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/11.html">11) Trabajar, subsistir, luchar. Huelgas y ocupaciones en defensa de puestos y lugares de trabajo no constituyen delitos. Por Jorge Elizondo.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_11"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/12.html">12) De la carne al frío. Milei ofrece la Argentina a la inteligencia artificial; el Congreso trata las reglas. Por Pablo Baumann.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_12"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/13.html">13) Nuestro futuro. Es hora de dejar de pastar y ponernos en marcha. Por Bruno Capra.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_13"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/14.html">14) Interrogantes incómodos. El flash de Gordon nos trajo al pasado y sus arrabales. Por Antolín Magallanes.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_14"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/15.html">15) Nosotros los matamos. Gordon, la SIDE y la confesión a Mariano Grondona sobre el crimen de los Palotinos. Por Ramiro Varela.</a></li>
+<li class="nota" id="el_cohete_a_la_luna_15"><a href="el_cohete_a_la_luna/2026-12-07-Lunes/16.html">16) Homicidios en la fuerza. En una semana, varios casos de femicidios cometidos por sus ex parejas policías en distintas provincias de la Argentina. Por Alberto Moya.</a></li>
+</ol>
+</section>
+        </div>
+
+        <br>
+        <button class="btnL" onclick="window.location.href='2026-12-11-Viernes.html'">Edición anterior</button>
+
+        <br>
+    </main>
+
+    <button id="tocToggle" aria-expanded="false" aria-controls="tocSidebar" aria-label="Abrir tabla de contenidos">
+        <span class="tocToggleLines" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+        </span>
+        <br>
+        <span class="sr-only">Fuentes</span>
+    </button>
+
+    <aside id="tocSidebar" aria-hidden="true">
+        <p class="tocTitle">Fuentes</p>
+        <nav aria-label="Tabla de contenidos por fuente">
+            <ul id="tocList" class="tocList"></ul>
+            <p id="tocEmpty" class="tocEmpty" hidden>No hay fuentes visibles.</p>
+        </nav>
+    </aside>
+    <div id="tocBackdrop" hidden></div>
+
+    <button id="fullscreenButton" aria-label="Alternar pantalla completa">
+    <svg id="fullscreenIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>
+    </svg>
+    </button>
+
+
+    <script>
+        var elem = document.documentElement;
+        var fullscreenButton = document.getElementById("fullscreenButton");
+        var fullscreenIcon = document.getElementById("fullscreenIcon");
+        var tocToggle = document.getElementById("tocToggle");
+        var tocSidebar = document.getElementById("tocSidebar");
+        var tocBackdrop = document.getElementById("tocBackdrop");
+        var tocList = document.getElementById("tocList");
+        var tocEmpty = document.getElementById("tocEmpty");
+        var sourceIndex = document.getElementById("sourceIndex");
+
+        function slugifyHeading(text, usedIds) {
+            var base = (text || "fuente")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "") || "fuente";
+            var candidate = "source-" + base;
+            var suffix = 2;
+            while (usedIds.has(candidate)) {
+                candidate = "source-" + base + "-" + suffix;
+                suffix += 1;
+            }
+            usedIds.add(candidate);
+            return candidate;
+        }
+
+        function closeToc() {
+            document.body.classList.remove("toc-open");
+            tocToggle.setAttribute("aria-expanded", "false");
+            tocSidebar.setAttribute("aria-hidden", "true");
+            tocBackdrop.hidden = true;
+        }
+
+        function openToc() {
+            document.body.classList.add("toc-open");
+            tocToggle.setAttribute("aria-expanded", "true");
+            tocSidebar.setAttribute("aria-hidden", "false");
+            tocBackdrop.hidden = false;
+        }
+
+        function toggleToc() {
+            if (document.body.classList.contains("toc-open")) {
+                closeToc();
+            } else {
+                openToc();
+            }
+        }
+
+        function buildToc() {
+            if (!sourceIndex) {
+                tocEmpty.hidden = false;
+                return;
+            }
+
+            var usedIds = new Set();
+            var headings = Array.from(sourceIndex.querySelectorAll("h3"));
+            if (!headings.length) {
+                tocEmpty.hidden = false;
+                return;
+            }
+
+            headings.forEach(function(heading) {
+                var target = heading.closest(".source-section") || heading;
+                if (!target.id) {
+                    target.id = slugifyHeading(heading.textContent, usedIds);
+                } else {
+                    usedIds.add(target.id);
+                }
+
+                var item = document.createElement("li");
+                var link = document.createElement("a");
+                link.className = "tocLink";
+                link.href = "#" + target.id;
+                link.textContent = heading.textContent.trim();
+                link.addEventListener("click", closeToc);
+                item.appendChild(link);
+                tocList.appendChild(item);
+            });
+
+            tocEmpty.hidden = true;
+        }
+
+        buildToc();
+
+        tocToggle.addEventListener("click", toggleToc);
+        tocBackdrop.addEventListener("click", closeToc);
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape" && document.body.classList.contains("toc-open")) {
+                closeToc();
+            }
+        });
+
+        fullscreenButton.addEventListener("click", function() {
+        if (document.fullscreenElement || document.mozFullScreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
+            if (document.exitFullscreen) {
+            document.exitFullscreen();
+            } else if (document.mozCancelFullScreen) { /* Firefox */
+            document.mozCancelFullScreen();
+            } else if (document.webkitExitFullscreen) { /* Chrome, Safari and Opera */
+            document.webkitExitFullscreen();
+            } else if (document.msExitFullscreen) { /* IE/Edge */
+            document.msExitFullscreen();
+            }
+        } else {
+            if (elem.requestFullscreen) {
+            elem.requestFullscreen();
+            } else if (elem.mozRequestFullScreen) { /* Firefox */
+            elem.mozRequestFullScreen();
+            } else if (elem.webkitRequestFullscreen) { /* Chrome, Safari and Opera */
+            elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE/Edge */
+            elem.msRequestFullscreen();
+            }
+        }
+        });
+
+        document.addEventListener('fullscreenchange', (event) => {
+        if (!document.fullscreenElement) {
+            fullscreenIcon.innerHTML = '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>';
+        } else {
+            fullscreenIcon.innerHTML = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+        }
+        });
+    </script>
+
+
+
+</body>
+</html>
